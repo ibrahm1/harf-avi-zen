@@ -1,0 +1,8 @@
+{
+  "appId": "com.ibrahim.harfavizen",
+  "appName": "Harf Avı Zen",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

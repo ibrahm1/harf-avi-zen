@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Harf Avı — Zen</title>
+  <style>
+    :root {
+      --bg-top: #183a3a;
+      --bg-mid: #234f4c;
+      --bg-bot: #122426;
+      --card: rgba(255, 255, 255, 0.08);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --text: #f3f7f5;
+      --muted: #b8cbc5;
+      --accent: #e5b567;
+      --found: #2f8f6b;
+      --found-border: #6ee7b7;
+      --cell-empty: rgba(255, 255, 255, 0.11);
+      --cell-border: rgba(255, 255, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px 20px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+
+    .rank-pill {
+      background: rgba(229, 181, 103, 0.18);
+      border-color: rgba(229, 181, 103, 0.45);
+      color: #ffe7ba;
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .rank-bar-wrap {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .rank-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .rank-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .rank-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6ee7b7, var(--accent));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .level-banner {
+      text-align: center;
+    }
+
+    .level-title {
+      font-size: 17.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .level-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 205px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 4px;
+      padding: 9px;
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--card-border);
+    }
+
+    .cell {
+      width: 35px;
+      height: 35px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      text-transform: uppercase;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cell.empty {
+      background: transparent;
+      border: none;
+    }
+
+    .cell.slot {
+      background: var(--cell-empty);
+      border: 1.5px solid var(--cell-border);
+      color: transparent;
+    }
+
+    .cell.revealed {
+      background: rgba(229, 181, 103, 0.22);
+      border-color: var(--accent);
+      color: #ffe8bd;
+    }
+
+    .cell.found {
+      background: var(--found);
+      border-color: var(--found-border);
+      color: #ffffff;
+      transform: scale(1.03);
+    }
+
+    .selection-bar {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .current-word {
+      display: inline-block;
+      min-width: 105px;
+      text-align: center;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease, background 0.14s ease;
+    }
+
+    .current-word.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .current-word.good {
+      background: rgba(47, 143, 107, 0.88);
+      border-color: #6ee7b7;
+    }
+
+    .current-word.bonus {
+      background: rgba(229, 181, 103, 0.9);
+      border-color: #fde68a;
+      color: #1c1917;
+    }
+
+    .current-word.bad {
+      background: rgba(185, 28, 28, 0.75);
+      border-color: #fca5a5;
+    }
+
+    .wheel-area {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .wheel-container {
+      position: relative;
+      width: 232px;
+      height: 232px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      touch-action: none;
+    }
+
+    .wheel-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .letter-node {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-size: 19px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    .letter-node.selected {
+      background: var(--accent);
+      border-color: #fff3d6;
+      color: #1c1917;
+      transform: scale(1.12);
+    }
+
+    .side-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .action-btn:active {
+      transform: scale(0.94);
+    }
+
+    .action-btn span:first-child {
+      font-size: 17px;
+    }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 410px;
+      background: #172e30;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #1c1917;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .bonus-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 14px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .bonus-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(229, 181, 103, 0.2);
+      border: 1px solid rgba(229, 181, 103, 0.45);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .rank-table {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid transparent;
+    }
+
+    .rank-row.active-rank {
+      background: rgba(229, 181, 103, 0.16);
+      border-color: var(--accent);
+      font-weight: 700;
+      color: #ffe8bd;
+    }
+
+    @media (max-width: 380px) {
+      .cell {
+        width: 30px;
+        height: 30px;
+        font-size: 14.5px;
+      }
+      .wheel-container {
+        width: 206px;
+        height: 206px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="pill">🪙 <span id="coins">100</span></div>
+      <button class="pill rank-pill" id="rankPill" title="Rütbe Basamakları">🏅 <span id="rankName">Acemi</span></button>
+      <div class="pill">Bölüm <span id="levelNum">1</span>/<span id="levelTotal">24</span></div>
+      <div style="display:flex; gap:5px;">
+        <button class="icon-btn" id="bonusBtn" title="Bonus Kelimeler">✨</button>
+        <button class="icon-btn" id="soundBtn" title="Ses">🔊</button>
+      </div>
+    </div>
+
+    <div class="rank-bar-wrap">
+      <div class="rank-meta">
+        <span id="rankDetail">Acemi • 0 XP</span>
+        <span id="nextRankText">Çırak: 100 XP</span>
+      </div>
+      <div class="rank-track">
+        <div class="rank-fill" id="rankFill"></div>
+      </div>
+    </div>
+
+    <div class="level-banner">
+      <div class="level-title" id="levelTitle">Bölüm 1 — Orman Esintisi</div>
+      <div class="level-sub" id="levelCategory">Tema: Doğa</div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="selection-bar">
+      <div class="current-word" id="currentWord"></div>
+    </div>
+
+    <div class="wheel-area">
+      <div class="wheel-container" id="wheel">
+        <svg class="wheel-svg" id="wheelSvg"></svg>
+      </div>
+      <div class="side-actions">
+        <button class="action-btn" id="shuffleBtn" title="Karıştır">
+          <span>🔀</span>
+          <span>Karıştır</span>
+        </button>
+        <button class="action-btn" id="hintBtn" title="İpucu (25 Altın)">
+          <span>💡</span>
+          <span>25</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span id="statusText">Bonus: 0 kelime</span>
+      <div class="nav-group">
+        <button class="mini-btn" id="prevBtn">◀ Önceki</button>
+        <button class="mini-btn" id="nextBtn">Sonraki ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalBox"></div>
+  </div>
+
+  <script>
+    const trUpper = (s) => s.toLocaleUpperCase("tr-TR");
+
+    const RANKS = [
+      { name: "Acemi", minXp: 0 },
+      { name: "Çırak", minXp: 100 },
+      { name: "Kalfa", minXp: 250 },
+      { name: "Usta", minXp: 450 },
+      { name: "Başusta", minXp: 725 },
+      { name: "Üstat", minXp: 1050 },
+      { name: "Master", minXp: 1450 }
+    ];
+
+    const LEVELS = [
+      // 1-4: Doğa (Temel)
+      {
+        title: "Orman Esintisi",
+        category: "Doğa",
+        theme: ["#183a3a", "#234f4c", "#122426"],
+        letters: ["O", "R", "M", "A", "N"],
+        words: [
+          { word: "ORMAN", row: 1, col: 0, dir: "H" },
+          { word: "MORA", row: 1, col: 2, dir: "V" },
+          { word: "ONA", row: 3, col: 2, dir: "H" },
+          { word: "AN", row: 0, col: 3, dir: "V" }
+        ]
+      },
+      {
+        title: "Toprak ve Bereket",
+        category: "Doğa",
+        theme: ["#2c3e26", "#3d5632", "#172213"],
+        letters: ["T", "O", "P", "R", "A", "K"],
+        words: [
+          { word: "TOPRAK", row: 1, col: 0, dir: "H" },
+          { word: "PORTA", row: 0, col: 0, dir: "V" },
+          { word: "KART", row: 1, col: 5, dir: "V" },
+          { word: "ORTA", row: 3, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Vadideki Dere",
+        category: "Doğa",
+        theme: ["#1a3d35", "#27594d", "#10241f"],
+        letters: ["D", "E", "R", "E", "S", "İ"],
+        words: [
+          { word: "DERESİ", row: 1, col: 0, dir: "H" },
+          { word: "DERE", row: 1, col: 0, dir: "V" },
+          { word: "SERİ", row: 1, col: 4, dir: "V" },
+          { word: "ESİR", row: 3, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Dağ Rüzgarı",
+        category: "Doğa",
+        theme: ["#273842", "#385161", "#141e24"],
+        letters: ["Y", "A", "M", "A", "Ç", "L"],
+        words: [
+          { word: "YAMAÇ", row: 1, col: 0, dir: "H" },
+          { word: "YALÇI", row: 0, col: 0, dir: "V" },
+          { word: "MAL", row: 1, col: 2, dir: "V" },
+          { word: "ÇAM", row: 3, col: 0, dir: "H" }
+        ]
+      },
+
+      // 5-8: Edebiyat (Temel)
+      {
+        title: "Sayfalar Arasında",
+        category: "Edebiyat",
+        theme: ["#382923", "#523b32", "#1e1512"],
+        letters: ["K", "İ", "T", "A", "P"],
+        words: [
+          { word: "KİTAP", row: 1, col: 0, dir: "H" },
+          { word: "KAT", row: 0, col: 0, dir: "V" },
+          { word: "İP", row: 1, col: 1, dir: "V" },
+          { word: "TAK", row: 3, col: 0, dir: "H" }
+        ]
+      },
+      {
+        title: "Şiir ve İmge",
+        category: "Edebiyat",
+        theme: ["#2e233b", "#453459", "#181221"],
+        letters: ["D", "İ", "Z", "E", "L"],
+        words: [
+          { word: "DİZE", row: 1, col: 0, dir: "H" },
+          { word: "DELİ", row: 1, col: 0, dir: "V" },
+          { word: "EL", row: 4, col: 0, dir: "H" },
+          { word: "İZ", row: 0, col: 2, dir: "V" }
+        ]
+      },
+      {
+        title: "Anlatı ve Kalem",
+        category: "Edebiyat",
+        theme: ["#3d2c22", "#594032", "#211711"],
+        letters: ["R", "O", "M", "A", "N", "S"],
+        words: [
+          { word: "ROMAN", row: 1, col: 0, dir: "H" },
+          { word: "SAN", row: 0, col: 0, dir: "V" },
+          { word: "ORAN", row: 1, col: 1, dir: "V" },
+          { word: "MARS", row: 3, col: 1, dir: "H" }
+        ]
+      },
+      {
+        title: "Klasik Miras",
+        category: "Edebiyat",
+        theme: ["#2b2438", "#3f3552", "#17131f"],
+        letters: ["M", "A", "S", "A", "L", "I"],
+        words: [
+          { word: "MASAL", row: 1, col: 0, dir: "H" },
+          { word: "MİSAL", row: 1, col: 0, dir: "V" },
+          { word: "ASLI", row: 1, col: 2, dir: "V" },
+          { word: "SAL", row: 3, col: 2, dir: "H" }
+        ]
+      },
+
+      // 9-12: Genel Kültür (Temel)
+      {
+        title: "Dünya Mirası",
+        category: "Genel Kültür",
+        theme: ["#1c324a", "#29496b", "#0f1c2b"],
+        letters: ["T", "A", "R", "İ", "H"],
+        words: [
+          { word: "TARİH", row: 1, col: 0, dir: "H" },
+          { word: "HARİTA", row: 1, col: 4, dir: "V" },
+          { word: "AT", row: 0, col: 1, dir: "V" },
+          { word: "İRİ", row: 3, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Gökyüzü ve Ufuk",
+        category: "Genel Kültür",
+        theme: ["#1f363d", "#2c535e", "#101d21"],
+        letters: ["B", "İ", "L", "İ", "M"],
+        words: [
+          { word: "BİLİM", row: 1, col: 0, dir: "H" },
+          { word: "LİMAN", row: 1, col: 2, dir: "V" },
+          { word: "MİL", row: 3, col: 2, dir: "H" },
+          { word: "BİN", row: 1, col: 0, dir: "V" }
+        ]
+      },
+      {
+        title: "Uygarlık İzleri",
+        category: "Genel Kültür",
+        theme: ["#38321e", "#52492c", "#1f1b10"],
+        letters: ["S", "A", "N", "A", "T", "I"],
+        words: [
+          { word: "SANAT", row: 1, col: 0, dir: "H" },
+          { word: "SİTAN", row: 1, col: 0, dir: "V" },
+          { word: "ATINA", row: 0, col: 3, dir: "V" },
+          { word: "TAS", row: 3, col: 0, dir: "H" }
+        ]
+      },
+      {
+        title: "Keşif Yolculuğu",
+        category: "Genel Kültür",
+        theme: ["#1d3540", "#2b4e5e", "#0f1c22"],
+        letters: ["K", "E", "Ş", "İ", "F", "L"],
+        words: [
+          { word: "KEŞİF", row: 1, col: 0, dir: "H" },
+          { word: "KİL", row: 1, col: 0, dir: "V" },
+          { word: "FİL", row: 1, col: 4, dir: "V" },
+          { word: "ŞEF", row: 3, col: 0, dir: "H" }
+        ]
+      },
+
+      // 13-16: Doğa (Genişletilmiş - 5 Kelime)
+      {
+        title: "Yayla Çiçekleri",
+        category: "Doğa",
+        theme: ["#243d2c", "#345940", "#132117"],
+        letters: ["Y", "A", "Y", "L", "A", "K"],
+        words: [
+          { word: "YAYLA", row: 1, col: 0, dir: "H" },
+          { word: "KAYAK", row: 0, col: 4, dir: "V" },
+          { word: "ALAY", row: 1, col: 1, dir: "V" },
+          { word: "YAY", row: 3, col: 0, dir: "H" },
+          { word: "KAL", row: 3, col: 3, dir: "H" }
+        ]
+      },
+      {
+        title: "Mevsim Geçişi",
+        category: "Doğa",
+        theme: ["#2e3a24", "#435434", "#181f12"],
+        letters: ["B", "A", "H", "A", "R", "I"],
+        words: [
+          { word: "BAHAR", row: 1, col: 0, dir: "H" },
+          { word: "HARİ", row: 1, col: 2, dir: "V" },
+          { word: "BARI", row: 0, col: 0, dir: "V" },
+          { word: "ARİ", row: 3, col: 2, dir: "H" },
+          { word: "HAB", row: 4, col: 0, dir: "H" }
+        ]
+      },
+      {
+        title: "Deniz Kıyısı",
+        category: "Doğa",
+        theme: ["#183542", "#234e61", "#0c1c24"],
+        letters: ["D", "A", "L", "G", "A", "S"],
+        words: [
+          { word: "DALGA", row: 1, col: 0, dir: "H" },
+          { word: "SADA", row: 0, col: 0, dir: "V" },
+          { word: "GALA", row: 1, col: 3, dir: "V" },
+          { word: "SAL", row: 3, col: 0, dir: "H" },
+          { word: "ADA", row: 4, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Kış Sessizliği",
+        category: "Doğa",
+        theme: ["#21313d", "#304859", "#111a21"],
+        letters: ["B", "U", "Z", "U", "L", "A"],
+        words: [
+          { word: "BUZUL", row: 1, col: 0, dir: "H" },
+          { word: "BULA", row: 1, col: 0, dir: "V" },
+          { word: "UZAL", row: 1, col: 2, dir: "V" },
+          { word: "ZUL", row: 3, col: 2, dir: "H" },
+          { word: "LAB", row: 4, col: 0, dir: "H" }
+        ]
+      },
+
+      // 17-20: Edebiyat (Genişletilmiş - 5 Kelime)
+      {
+        title: "Hecelerin Ritmi",
+        category: "Edebiyat",
+        theme: ["#3a2826", "#543a37", "#1f1413"],
+        letters: ["D", "E", "S", "T", "A", "N"],
+        words: [
+          { word: "DESTAN", row: 1, col: 0, dir: "H" },
+          { word: "DAN", row: 1, col: 0, dir: "V" },
+          { word: "SANAT", row: 1, col: 2, dir: "V" },
+          { word: "TAN", row: 3, col: 2, dir: "H" },
+          { word: "ET", row: 0, col: 1, dir: "V" }
+        ]
+      },
+      {
+        title: "Mektup ve Sözcük",
+        category: "Edebiyat",
+        theme: ["#2f243b", "#463557", "#191221"],
+        letters: ["S", "Ö", "Z", "C", "Ü", "K"],
+        words: [
+          { word: "SÖZCÜK", row: 1, col: 0, dir: "H" },
+          { word: "SÖZ", row: 1, col: 0, dir: "V" },
+          { word: "KÖK", row: 1, col: 5, dir: "V" },
+          { word: "ÖZ", row: 3, col: 0, dir: "H" },
+          { word: "ÜZ", row: 3, col: 3, dir: "H" }
+        ]
+      },
+      {
+        title: "Gece Okuması",
+        category: "Edebiyat",
+        theme: ["#382b20", "#523e2e", "#1c1510"],
+        letters: ["Ö", "Y", "K", "Ü", "L", "E"],
+        words: [
+          { word: "ÖYKÜ", row: 1, col: 0, dir: "H" },
+          { word: "ÖLÜ", row: 1, col: 0, dir: "V" },
+          { word: "KÜL", row: 1, col: 2, dir: "V" },
+          { word: "EL", row: 3, col: 0, dir: "H" },
+          { word: "YÜK", row: 3, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Mısra ve Uyak",
+        category: "Edebiyat",
+        theme: ["#282338", "#3b3454", "#15121f"],
+        letters: ["M", "I", "S", "R", "A", "K"],
+        words: [
+          { word: "MISRA", row: 1, col: 0, dir: "H" },
+          { word: "MARKA", row: 1, col: 0, dir: "V" },
+          { word: "SIRA", row: 1, col: 2, dir: "V" },
+          { word: "KAR", row: 3, col: 2, dir: "H" },
+          { word: "AS", row: 4, col: 3, dir: "H" }
+        ]
+      },
+
+      // 21-24: Genel Kültür (Genişletilmiş - 5 Kelime)
+      {
+        title: "Harita ve Pusula",
+        category: "Genel Kültür",
+        theme: ["#1a3347", "#274c69", "#0d1b26"],
+        letters: ["P", "U", "S", "U", "L", "A"],
+        words: [
+          { word: "PUSULA", row: 1, col: 0, dir: "H" },
+          { word: "PAS", row: 1, col: 0, dir: "V" },
+          { word: "SULU", row: 1, col: 2, dir: "V" },
+          { word: "SAL", row: 3, col: 2, dir: "H" },
+          { word: "LAP", row: 4, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Yıldızlar ve Zaman",
+        category: "Genel Kültür",
+        theme: ["#1d333d", "#2b4c5c", "#0f1b21"],
+        letters: ["Z", "A", "M", "A", "N", "I"],
+        words: [
+          { word: "ZAMAN", row: 1, col: 0, dir: "H" },
+          { word: "ZAM", row: 1, col: 0, dir: "V" },
+          { word: "MANİ", row: 1, col: 2, dir: "V" },
+          { word: "AN", row: 3, col: 2, dir: "H" },
+          { word: "İMA", row: 4, col: 2, dir: "H" }
+        ]
+      },
+      {
+        title: "Fikir ve İcat",
+        category: "Genel Kültür",
+        theme: ["#38301c", "#524629", "#1e1a0f"],
+        letters: ["T", "E", "K", "N", "İ", "K"],
+        words: [
+          { word: "TEKNİK", row: 1, col: 0, dir: "H" },
+          { word: "TEK", row: 1, col: 0, dir: "V" },
+          { word: "EKİN", row: 1, col: 1, dir: "V" },
+          { word: "NİK", row: 3, col: 1, dir: "H" },
+          { word: "ET", row: 0, col: 1, dir: "V" }
+        ]
+      },
+      {
+        title: "Büyük Ufuklar",
+        category: "Genel Kültür",
+        theme: ["#1b3636", "#274f4f", "#0e1c1c"],
+        letters: ["K", "Ü", "L", "T", "Ü", "R"],
+        words: [
+          { word: "KÜLTÜR", row: 1, col: 0, dir: "H" },
+          { word: "KÜL", row: 1, col: 0, dir: "V" },
+          { word: "TÜRK", row: 1, col: 3, dir: "V" },
+          { word: "ÜLKE", row: 3, col: 0, dir: "H" },
+          { word: "RÜZ", row: 4, col: 3, dir: "H" }
+        ]
+      }
+    ];
+
+    const TURKISH_DICTIONARY = new Set([
+      "ACAR", "ACI", "AÇI", "ADA", "ADAK", "ADALET", "ADIM", "AFET", "AĞAÇ", "AĞIR",
+      "AĞIZ", "AHENK", "AKAR", "AKIL", "AKIM", "AKIN", "AKŞAM", "ALACAK", "ALAN", "ALAY",
+      "ALEM", "ALEV", "ALGI", "ALIM", "ALIN", "ALTIN", "AMBAR", "ANIT", "ANLAM", "ANNE",
+      "ARABA", "ARACI", "ARAMA", "ARAZİ", "ARENA", "ARİF", "ARKA", "ARMAĞAN", "ARTI", "ASIR",
+      "ASKI", "ASLAN", "ASMA", "ATEŞ", "ATIK", "ATILIM", "ATLAS", "AVCI", "AVLU", "AYAK",
+      "AYAZ", "AYDIN", "AYET", "AYNA", "AYRI", "AZIK", "AZİM", "BABA", "BACA", "BADEM",
+      "BAĞIR", "BAHAR", "BAHÇE", "BAKIR", "BALIK", "BALKON", "BANT", "BARAJ", "BARIŞ", "BASKI",
+      "BAŞAK", "BAŞARI", "BAŞKA", "BATI", "BAYRAK", "BEBEK", "BEDEL", "BEDEN", "BEKAR", "BEKÇİ",
+      "BELDE", "BELGE", "BELLEK", "BENZER", "BEREKET", "BESİN", "BESTE", "BEŞİK", "BEYAZ", "BEYİN",
+      "BIÇAK", "BİBER", "BİÇİM", "BİLGİ", "BİLİM", "BİLİNÇ", "BİN", "BİNA", "BİR", "BİRE",
+      "BİREY", "BİRLİK", "BİRİM", "BİTKİ", "BİZİM", "BOĞAZ", "BOĞUM", "BOHÇA", "BOLLUK", "BOMBA",
+      "BORÇ", "BORU", "BOSTAN", "BOŞLUK", "BOY", "BOYA", "BOYLAM", "BOYU", "BOZ", "BOZKIR",
+      "BÖCEK", "BÖLGE", "BÖLÜM", "BUĞDAY", "BUHAR", "BULUT", "BURÇ", "BURGAÇ", "BURSA", "BURUN",
+      "BUZ", "BUZUL", "BÜFE", "BÜKÜM", "BÜRO", "BÜTÜN", "BÜYÜK", "CADDE", "CAMİ", "CAN",
+      "CANLI", "CEVHER", "CEVİZ", "CEZA", "CİHAZ", "CİLA", "CİNS", "CİSİM", "COŞKU", "CUMA",
+      "ÇADIR", "ÇAĞ", "ÇAĞDAŞ", "ÇAĞRI", "ÇAKIL", "ÇAKMAK", "ÇALI", "ÇALGI", "ÇAM", "ÇAMUR",
+      "ÇAN", "ÇANAK", "ÇAP", "ÇAPA", "ÇARŞI", "ÇATI", "ÇATAL", "ÇAVUŞ", "ÇAY", "ÇEKİÇ",
+      "ÇEKİM", "ÇELİK", "ÇENE", "ÇENTİK", "ÇEŞİT", "ÇEŞME", "ÇEVRE", "ÇEVRİM", "ÇEYREK", "ÇIĞ",
+      "ÇIKAR", "ÇIKIŞ", "ÇINAR", "ÇİÇEK", "ÇİFT", "ÇİFTÇİ", "ÇİĞ", "ÇİLEK", "ÇİMEN", "ÇİVİ",
+      "ÇİZ", "ÇİZGE", "ÇİZGİ", "ÇİZİM", "ÇOBAN", "ÇOCUK", "ÇORAP", "ÇORBA", "ÇÖL", "ÇÖMLEK",
+      "ÇÖZÜM", "ÇUKUR", "DAĞ", "DAĞITIM", "DAHİ", "DAL", "DALA", "DALGA", "DALGIÇ", "DAM",
+      "DAMAR", "DAMLA", "DANS", "DARBE", "DAVET", "DAVUL", "DAYI", "DEDE", "DEĞER", "DEĞİL",
+      "DEĞİM", "DEĞİN", "DEĞİRMEN", "DEHA", "DELİ", "DELİK", "DEMİR", "DEMLİK", "DENGE", "DENİZ",
+      "DENEY", "DERE", "DERECE", "DERGİ", "DERİN", "DERS", "DESTAN", "DESTEK", "DEV", "DEVAM",
+      "DEVLET", "DEVRİM", "DEYİM", "DİBEK", "DİBİ", "DİKEN", "DİL", "DİLEK", "DİLİM", "DİN",
+      "DİNÇ", "DİNLEN", "DİREK", "DİRENÇ", "DİSK", "DİZ", "DİZE", "DİZEL", "DİZİ", "DİZİN",
+      "DOĞA", "DOĞAL", "DOĞAN", "DOĞRU", "DOĞU", "DOĞUM", "DOKU", "DOKUMA", "DOLAP", "DOLU",
+      "DON", "DONANMA", "DORUK", "DOST", "DOSYA", "DÖKÜM", "DÖNEM", "DÖNÜŞ", "DÖRT", "DÖŞEK",
+      "DUA", "DUDAK", "DUMAN", "DURAK", "DURU", "DURUM", "DUVAR", "DUYGU", "DUYURU", "DÜĞME",
+      "DÜĞÜN", "DÜNYA", "DÜŞ", "DÜŞÜN", "DÜŞÜNCE", "DÜZ", "DÜZEN", "DÜZEY", "DÜZLÜK", "EBAT",
+      "ECEL", "EDEBİ", "EDEP", "EDİNİM", "EFENDİ", "EFSANE", "EGE", "EĞİ", "EĞİK", "EĞİLİM",
+      "EĞİM", "EĞİTİM", "EĞRİ", "EKİM", "EKİN", "EKİP", "EKLENTİ", "EKMEK", "EKSEN", "EKSİK",
+      "EL", "ELÇİ", "ELDE", "ELEK", "ELEKTRİK", "ELMA", "ELMAS", "ELVEDA", "EMEK", "EMİR",
+      "EMLAK", "ENDİŞE", "ENERJİ", "ENGEL", "ENLEM", "ERDEM", "ERİŞİM", "ERKEK", "ERKEN",
+      "ERLİK", "ESER", "ESİ", "ESİN", "ESİNTİ", "ESİR", "ESKİ", "ESNEK", "ESTETİK", "EŞİT",
+      "EŞLİK", "ETAP", "ETEK", "ETKİ", "ETKİLE", "ETKİNLİK", "ETMEN", "EV", "EVREN",
+      "EVRİM", "EYLEM", "EYLÜL", "EZBER", "EZGİ", "FAAL", "FABRİKA", "FAKİR", "FARK", "FASULYE",
+      "FATURA", "FAYDA", "FAZLA", "FENER", "FERAH", "FERMAN", "FIKRA", "FIRIN", "FIRTINA",
+      "FİDAN", "FİKRİ", "FİL", "FİLM", "FİLO", "FİNCAN", "FİSKİYE", "FİTİL", "FİYAT", "FİZİK",
+      "FLAMA", "FON", "FORM", "FOTOĞRAF", "FREN", "FUAR", "FUTBOL", "GALAKSİ", "GALİP", "GARAJ",
+      "GARİP", "GAZ", "GAZETE", "GECE", "GEÇİT", "GEÇMİŞ", "GELEN", "GELENEK", "GELİR", "GELİŞİM",
+      "GEMİ", "GENÇ", "GENEL", "GENİŞ", "GERÇEK", "GEREK", "GERİLİM", "GETİRİ", "GEVŞEK", "GEZİ",
+      "GEZGİN", "GİBİ", "GİDER", "GİDİŞ", "GİRİŞ", "GİYSİ", "GİZ", "GİZEM", "GİZLİ", "GÖÇ",
+      "GÖÇMEN", "GÖK", "GÖKÇE", "GÖKYÜZÜ", "GÖL", "GÖLGE", "GÖMLEK", "GÖMÜ", "GÖNÜL", "GÖREV",
+      "GÖRGÜ", "GÖRME", "GÖRSEL", "GÖRÜ", "GÖRÜNÜM", "GÖRÜŞ", "GÖSTERİ", "GÖVDE", "GÖZ", "GÖZDE",
+      "GÖZLEM", "GRAFİK", "GRAMER", "GRUP", "GÜÇ", "GÜÇLÜ", "GÜL", "GÜLEÇ", "GÜLÜŞ", "GÜMÜŞ",
+      "GÜN", "GÜNCEL", "GÜNDEM", "GÜNDÜZ", "GÜNEŞ", "GÜNEY", "GÜNLÜK", "GÜRÜLTÜ", "GÜVEN", "GÜVENLİ",
+      "GÜZEL", "GÜZELLİK", "HABER", "HACİM", "HAFİF", "HAFIZA", "HAK", "HAKEM", "HAKİKAT", "HAL",
+      "HALA", "HALAT", "HALİ", "HALİÇ", "HALK", "HALKA", "HAM", "HAMLE", "HAMUR", "HAN",
+      "HANE", "HAREKET", "HARF", "HARİKA", "HARİTA", "HASAT", "HASRET", "HASTA", "HASTANE", "HAT",
+      "HATA", "HATIRA", "HAVA", "HAVUÇ", "HAVUZ", "HAYAL", "HAYAT", "HAYIR", "HAYVAN", "HAZ",
+      "HAZİNE", "HAZIR", "HEDEF", "HEDİYE", "HECE", "HEKİM", "HEMEN", "HENÜZ", "HESAP", "HEYBET",
+      "HEYECAN", "HEYKEL", "HIZ", "HIZLI", "HİÇ", "HİKAYE", "HİLE", "HİSSE", "HİZMET", "HOCA",
+      "HOROZ", "HOŞ", "HUKUK", "HURDA", "HÜCRE", "HÜCUM", "HÜKÜM", "HÜNER", "HÜRMET", "HÜRRİYET",
+      "HÜZÜN", "IRMAK", "ISIRIK", "ISITMA", "ISLAK", "ISLIK", "İADE", "İBARE", "İBRE", "İBRET",
+      "İCAT", "İÇ", "İÇECEK", "İÇERİK", "İÇİN", "İÇKİ", "İÇLİ", "İÇSEL", "İDARE", "İDDİA",
+      "İDEAL", "İDMAN", "İFADE", "İĞNE", "İHALE", "İHANET", "İHTİMAL", "İHTİYAÇ", "İKİ", "İKİZ",
+      "İKLİM", "İKMAL", "İKSİR", "İL", "İLAÇ", "İLAHİ", "İLAVE", "İLE", "İLERİ", "İLETİ",
+      "İLETİŞİM", "İLGİ", "İLGİNÇ", "İLHAM", "İLİM", "İLİŞKİ", "İLK", "İLKE", "İLKEL", "İMAJ",
+      "İMALAT", "İMAM", "İMAN", "İMAR", "İMGE", "İMZA", "İNANÇ", "İNCE", "İNCİ", "İNCİR",
+      "İNDİRİM", "İNEK", "İNİŞ", "İNKAR", "İNSAN", "İNŞA", "İP", "İPEK", "İPİ", "İPUCU",
+      "İRADE", "İRİ", "İRİN", "İSİM", "İSKELE", "İSLİM", "İSMİ", "İSPAT", "İSTEK", "İSTEM",
+      "İSTİFA", "İSTİRAHAT", "İŞ", "İŞARET", "İŞÇİ", "İŞİTME", "İŞLEM", "İŞLEV", "İŞTE", "İTAAT",
+      "İTHAL", "İTİBAR", "İTİRAZ", "İVEDİ", "İVME", "İYİ", "İYİLİK", "İZ", "İZAH", "İZİN",
+      "İZLEM", "JETON", "JÜRİ", "KABAK", "KABİN", "KABLO", "KABUK", "KABUL", "KAÇAK", "KAÇIŞ",
+      "KADAR", "KADEH", "KADEME", "KADER", "KADIN", "KADİM", "KADRO", "KAFES", "KAĞIT", "KAHRAMAN",
+      "KAHVE", "KAKAO", "KALABALIK", "KALAY", "KALDIRIM", "KALE", "KALEM", "KALİTE", "KALKAN", "KALKINMA",
+      "KALMA", "KALORİ", "KALP", "KAMERA", "KAMP", "KAMU", "KAN", "KANAL", "KANAT", "KANIT",
+      "KANUN", "KAP", "KAPAK", "KAPALI", "KAPASİTE", "KAPAT", "KAPLAN", "KAPLUMBAĞA", "KAPTAN", "KAR",
+      "KARA", "KARAR", "KARATE", "KARDEŞ", "KARE", "KARGA", "KARGO", "KARIN", "KARIŞIK", "KARMA",
+      "KARNE", "KARPUZ", "KART", "KARTAL", "KARTON", "KAS", "KASA", "KASABA", "KASAP", "KASIM",
+      "KASIRGA", "KAŞ", "KAŞIK", "KAT", "KATKI", "KATMAN", "KATMER", "KAVAK", "KAVGA", "KAVRAM",
+      "KAVŞAK", "KAVUN", "KAYA", "KAYAK", "KAYGI", "KAYIK", "KAYIN", "KAYIP", "KAYIT", "KAYMAK",
+      "KAYNAK", "KAYSI", "KAZ", "KAZA", "KAZAN", "KAZANÇ", "KAZI", "KAZMA", "KEÇİ", "KEDİ",
+      "KELEBEK", "KELİME", "KEMAL", "KEMAN", "KEMER", "KEMİK", "KENAR", "KENDİ", "KENT", "KEPÇE",
+      "KERESTE", "KESER", "KESİK", "KESİN", "KESİNTİ", "KESİR", "KESKİN", "KEŞİF", "KEŞKE", "KETEN",
+      "KEYİF", "KILIÇ", "KILIF", "KILIK", "KILAVUZ", "KINA", "KIR", "KIRAÇ", "KIRAN", "KIRIK",
+      "KIRIM", "KIRK", "KIRMIZI", "KIRPI", "KISA", "KISIM", "KISIR", "KISIT", "KISMET", "KIŞ",
+      "KIŞLA", "KITA", "KITLIK", "KIVILCIM", "KIVRIM", "KIYI", "KIYMET", "KIZ", "KIZAK", "KIZIL",
+      "KİL", "KİLER", "KİLO", "KİLOMETRE", "KİMLİK", "KİMSE", "KİN", "KİRA", "KİRAZ", "KİREÇ",
+      "KİRİŞ", "KİRLİ", "KİTAP", "KİTAPLIK", "KİTLE", "KİVİ", "KLASİK", "KLAVYE", "KLİMA", "KLİNİK",
+      "KOÇ", "KOD", "KODLAMA", "KOKAR", "KOKO", "KOKU", "KOL", "KOLAY", "KOLEJ", "KOLİ",
+      "KOLON", "KOLTUK", "KOMEDİ", "KOMŞU", "KOMUT", "KONAK", "KONFERANS", "KONGRE", "KONUK", "KONU",
+      "KONUM", "KONUŞMA", "KOORDİNAT", "KOPA", "KOPUK", "KOR", "KORİDOR", "KORU", "KORUMA", "KOŞU",
+      "KOŞUCU", "KOŞUL", "KOTA", "KOY", "KOYU", "KOYUN", "KOZA", "KÖK", "KÖKEN", "KÖKLÜ",
+      "KÖLE", "KÖMÜR", "KÖPEK", "KÖPRÜ", "KÖR", "KÖRFEZ", "KÖŞE", "KÖŞK", "KÖTÜ", "KÖY",
+      "KÖYLÜ", "KRAL", "KREDİ", "KREM", "KRİTER", "KRİZ", "KROM", "KRONİK", "KROKİ", "KUBBE",
+      "KUCAK", "KUĞU", "KUL", "KULAÇ", "KULAK", "KULE", "KULLAN", "KULÜP", "KUM", "KUMAŞ",
+      "KUMBARA", "KUMRU", "KUR", "KURA", "KURAL", "KURAM", "KURBAN", "KURGU", "KURMA", "KURNAZ",
+      "KURŞUN", "KURT", "KURTULUŞ", "KURU", "KURUM", "KUSUR", "KUŞ", "KUŞAK", "KUŞKU", "KUTSAL",
+      "KUTU", "KUTUP", "KUVVET", "KUYU", "KUZEY", "KUZU", "KÜÇÜK", "KÜFE", "KÜLAH", "KÜLTÜR",
+      "KÜME", "KÜRE", "KÜRESEL", "KÜRSÜ", "KÜTÜK", "KÜTÜPHANE", "LABİRENT", "LAF", "LALE", "LAMBA",
+      "LAP", "LASTİK", "LATİN", "LEĞEN", "LEKE", "LEVHA", "LEZZET", "LİDER", "LİF", "LİMAN",
+      "LİMİT", "LİMON", "LİNK", "LİRA", "LİSE", "LİSTE", "LİTRE", "LOKAL", "LOKANTA", "LOKMA",
+      "LOŞ", "LOTUS", "LÜGAT", "LÜKS", "LÜTFEN", "MACERA", "MADDE", "MADEN", "MAĞAZA", "MAĞLUP",
+      "MAHAL", "MAHALLE", "MAHİR", "MAHKEME", "MAHSUL", "MAKARNA", "MAKAS", "MAKET", "MAKİNE", "MAKSAT",
+      "MAL", "MALİ", "MALZEME", "MAMA", "MAMUT", "MANA", "MANAV", "MANİ", "MANŞET", "MANTAR",
+      "MANTIK", "MANTI", "MANZARA", "MARATON", "MARİFET", "MARKA", "MARKET", "MARŞ", "MART", "MASA",
+      "MASAL", "MASKE", "MASRAF", "MASTER", "MAŞA", "MAT", "MATBAA", "MATEMATİK", "MATRİS", "MAVİ",
+      "MAYIS", "MAYMUN", "MAZİ", "MAZOT", "MEDENİ", "MEDENİYET", "MEDYA", "MEKAN", "MEKANİK", "MELEK",
+      "MELODİ", "MEMLEKET", "MEMNUN", "MEMUR", "MENÜ", "MERAK", "MERAM", "MERCAN", "MERDİVEN", "MERHABA",
+      "MERKEZ", "MERMER", "MERT", "MESAİ", "MESAJ", "MESAFE", "MESELA", "MESLEK", "METİN", "METOT",
+      "METRE", "METRO", "MEVSİM", "MEYDAN", "MEYVE", "MEZAR", "MEZUN", "MISIR", "MİDYE", "MİKRO",
+      "MİKROP", "MİL", "MİLAT", "MİLLET", "MİLLİ", "MİMAR", "MİMİK", "MİNARE", "MİNDER", "MİNERAL",
+      "MİNİ", "MİNİBÜS", "MİNİMUM", "MİNNET", "MİRAS", "MİSAFİR", "MİSAL", "MİSKET", "MİSYON", "MİT",
+      "MİZAÇ", "MİZAH", "MOBİLYA", "MODA", "MODEL", "MODERN", "MODÜL", "MOLA", "MOLEKÜL", "MONTAJ",
+      "MOR", "MORAL", "MOTOR", "MUCİZE", "MUHABBET", "MUHTAR", "MUHTEŞEM", "MUM", "MUMYA", "MUNİS",
+      "MUSİKİ", "MUSLUK", "MUTFAK", "MUTLU", "MUTLULUK", "MUZ", "MÜCEVHER", "MÜCADELE", "MÜDÜR", "MÜHENDİS",
+      "MÜHİM", "MÜHÜR", "MÜKEMMEL", "MÜLK", "MÜMKÜN", "MÜREKKEP", "MÜŞTERİ", "MÜZE", "MÜZİK", "MÜZİSYEN",
+      "NABIZ", "NADİDE", "NADİR", "NAĞME", "NAKİT", "NAKLİYE", "NAL", "NAMAZ", "NAMUS", "NANE",
+      "NAR", "NARİN", "NASİHAT", "NASİP", "NASIL", "NAZ", "NAZİK", "NAZIM", "NEDEN", "NEFES",
+      "NEFİS", "NEFRET", "NEHİR", "NEM", "NEMLİ", "NEREDE", "NEREYE", "NESİL", "NESİR", "NESNE",
+      "NEŞE", "NEŞELİ", "NET", "NETİCE", "NEY", "NEZAKET", "NEZİH", "NİÇİN", "NİHAİ", "NİHAYET",
+      "NİKAH", "NİMET", "NİNE", "NİSAN", "NİSPET", "NİTELİK", "NİYET", "NİZAM", "NOHUT", "NOKTA",
+      "NORMAL", "NORM", "NOT", "NOTA", "NOTER", "NUMARA", "NUR", "NUTUK", "NÜFUS", "NÜKLEER",
+      "NÜSHA", "OBJE", "OBUR", "OCAK", "ODA", "ODAK", "ODUN", "OFİS", "OĞUL", "OK",
+      "OKLAVA", "OKSİJEN", "OKUL", "OKUMA", "OKUR", "OKYANUS", "OLAY", "OLDUKÇA", "OLGUN", "OLMA",
+      "OLMAK", "OLMAZ", "OLTA", "OLUŞ", "OLUŞUM", "OMUZ", "ONARIM", "ONAY", "ONİKİ", "ONLUK",
+      "ONUR", "ONURLU", "OPERA", "OPTİK", "ORADA", "ORAN", "ORANTILI", "ORDU", "ORGAN", "ORGANİK",
+      "ORİJİNAL", "ORMAN", "ORMANLIK", "ORTA", "ORTAK", "ORTALAMA", "ORTAM", "ORUÇ", "OT", "OTEL",
+      "OTOBÜS", "OTOMATİK", "OTOMOBİL", "OTORİTE", "OTURMA", "OTUZ", "OVA", "OVAL", "OY", "OYA",
+      "OYLUM", "OYMA", "OYNAK", "OYUN", "OYUNCAK", "OYUNCU", "OZAN", "OZON", "ÖBEK", "ÖBÜR",
+      "ÖDÜL", "ÖDÜNÇ", "ÖFKE", "ÖFKELİ", "ÖĞLEN", "ÖĞRETİ", "ÖĞRETİM", "ÖĞRETMEN", "ÖĞRENCİ", "ÖĞÜN",
+      "ÖĞÜT", "ÖKÜZ", "ÖLÇEK", "ÖLÇME", "ÖLÇÜ", "ÖLÇÜM", "ÖLÜ", "ÖLÜM", "ÖLÜMSÜZ", "ÖMÜR",
+      "ÖN", "ÖNCELİK", "ÖNCEKİ", "ÖNCÜ", "ÖNDER", "ÖNERİ", "ÖNEM", "ÖNEMLİ", "ÖNLEM", "ÖNCE",
+      "ÖPÜCÜK", "ÖRDEK", "ÖRNEK", "ÖRTÜ", "ÖRÜMCEK", "ÖZ", "ÖZEL", "ÖZELLİK", "ÖZEN", "ÖZENLİ",
+      "ÖZET", "ÖZGÜN", "ÖZGÜR", "ÖZGÜRLÜK", "ÖZLEM", "ÖZNE", "ÖZNEL", "ÖZÜR", "PAFTA", "PAHALI",
+      "PAKET", "PALET", "PALTO", "PAMUK", "PANDA", "PANİK", "PANO", "PANTOLON", "PAPAĞAN", "PAPATYA",
+      "PARA", "PARÇA", "PARÇALI", "PARDÖSÜ", "PARFÜM", "PARK", "PARKE", "PARLAK", "PARMAK", "PARSEL",
+      "PARTİ", "PAS", "PASAJ", "PASİF", "PASTA", "PAŞA", "PATATES", "PATEN", "PATİK", "PATLAMA",
+      "PATRON", "PAY", "PAYDA", "PAYDOS", "PAYLAŞ", "PAZAR", "PAZARTESİ", "PEÇE", "PEDAL", "PEK",
+      "PEKALA", "PEKİ", "PEKMEZ", "PEMBE", "PENCERE", "PENÇE", "PENGUEN", "PERDE", "PERFORMANS", "PERİ",
+      "PERİYOT", "PERŞEMBE", "PES", "PETEK", "PETROL", "PEYNİR", "PİDE", "PİKE", "PİL", "PİLAV",
+      "PİLİÇ", "PİLOT", "PİPET", "PİRİNÇ", "PİS", "PİSLİK", "PİST", "PİSTON", "PİYADE", "PİYANO",
+      "PİYASA", "PLAJ", "PLAKA", "PLAN", "PLANET", "PLASTİK", "PLATİN", "PLATO", "PLAZMA", "POĞAÇA",
+      "POLEN", "POLİS", "POLİTİKA", "POMPA", "POPÜLER", "PORSELEN", "PORTA", "PORTAKAL", "PORTRE", "POST",
+      "POSTA", "POSTANE", "POŞET", "POT", "POTA", "POTANSİYEL", "POTİN", "POZ", "POZİSYON", "PRATİK",
+      "PRENS", "PRENSİP", "PRES", "PRİM", "PRİZ", "PRİZMA", "PROFESÖR", "PROFİL", "PROJE", "PROVA",
+      "PSİKOLOG", "PSİKOLOJİ", "PUAN", "PUDRA", "PUL", "PULSAR", "PUMA", "PUS", "PUSULA", "PÜRE",
+      "PÜRÜZ", "PÜSKÜL", "RADAR", "RADİKAL", "RADYO", "RADYUS", "RAF", "RAHAT", "RAHMET", "RAKAM",
+      "RAKİP", "RAKIM", "RAMAZAN", "RAMPA", "RANDIMAN", "RANDEVU", "RAP", "RAPOR", "RASAT", "RASTGELE",
+      "RAY", "RAZİ", "REÇETE", "REÇEL", "RED", "REFAH", "REFERANS", "REFORM", "REHBER", "REHİN",
+      "REİS", "REJİM", "REKLAM", "REKOR", "RENK", "RENKLİ", "RESİM", "RESSAM", "REST", "RESTORAN",
+      "RİCA", "RİSK", "RİTM", "RİTMİK", "RİTÜEL", "ROBOT", "ROKET", "ROL", "ROMAN", "ROMANTİK",
+      "RÖPORTAJ", "RÖTAR", "RUBAİ", "RUH", "RUHANİ", "RULO", "RUMUZ", "RÜŞVET", "RÜTBE", "RÜZGAR",
+      "SAAT", "SABAH", "SABIR", "SABIRLI", "SABİT", "SABUN", "SAÇ", "SAÇAK", "SAÇMA", "SADAKAT",
+      "SADE", "SADECE", "SADIK", "SADA", "SAFİR", "SAĞ", "SAĞANAK", "SAĞLAM", "SAĞLIK", "SAHA",
+      "SAHAN", "SAHİBİ", "SAHİH", "SAHİL", "SAHNE", "SAHTE", "SAKAL", "SAKIN", "SAKINMA", "SAKIZ",
+      "SAKİN", "SAKLAMBAÇ", "SAKLI", "SAKSI", "SAL", "SALAM", "SALAT", "SALATA", "SALÇA", "SALDIRI",
+      "SALEP", "SALGIN", "SALI", "SALKIM", "SALON", "SAMAN", "SAMİMİ", "SAN", "SANAL", "SANAT",
+      "SANATÇI", "SANAYİ", "SANDAL", "SANDALYE", "SANDIK", "SANİYE", "SANKİ", "SANSÜR", "SAPA", "SAPAK",
+      "SAPAN", "SAPMA", "SARAY", "SARGI", "SARHOŞ", "SARI", "SARIK", "SARIMSAK", "SARMA", "SARMAŞIK",
+      "SARSINTI", "SATIŞ", "SATIR", "SATRANÇ", "SATÜRN", "SAVAŞ", "SAVCI", "SAVUNMA", "SAY", "SAYAÇ",
+      "SAYFA", "SAYGI", "SAYI", "SAYIM", "SAYIN", "SAZ", "SAZAN", "SEANS", "SEBAT", "SEBEP",
+      "SEBZE", "SECDE", "SEÇENEK", "SEÇİM", "SEÇKİN", "SEDA", "SEDİR", "SEFER", "SEHPA", "SEKİZ",
+      "SEKME", "SEKTÖR", "SEL", "SELAM", "SELAMET", "SELE", "SEMBOl", "SEMBOL", "SEMİNER", "SEMT",
+      "SEN", "SENARYO", "SENATO", "SENDİKA", "SENET", "SENFONİ", "SENİ", "SENİN", "SEPET", "SERA",
+      "SERAP", "SERBEST", "SERÇE", "SERGİ", "SERİ", "SERİN", "SERMAYE", "SERPME", "SERT", "SERVET",
+      "SERVİS", "SES", "SESLİ", "SESLEN", "SET", "SEVAP", "SEVGİ", "SEVGİLİ", "SEVİM", "SEVİMLİ",
+      "SEVİNÇ", "SEVİYE", "SEYAHAT", "SEYİR", "SEYİRCİ", "SEZGİ", "SEZON", "SICAK", "SICAKLIK", "SIĞ",
+      "SIĞINAK", "SIK", "SIKI", "SIKINTI", "SINAV", "SINIF", "SINIR", "SINIRSIZ", "SIR", "SIRA",
+      "SIRADA", "SIRADIŞI", "SIRALAMA", "SIRIK", "SIRT", "SİESTA", "SIFIR", "SİFON", "SİGARA", "SİGORTA",
+      "SİHİR", "SİHİRBAZ", "SİKKE", "SİLAH", "SİLİNDİR", "SİLİNTİ", "SİLME", "SİLO", "SİMA", "SİMGE",
+      "SİMİT", "SİNEK", "SİNEMA", "SİNİR", "SİNİRLİ", "SİNSİ", "SİPARİŞ", "SİPER", "SİRK", "SİRKE",
+      "SİS", "SİSLİ", "SİSTEM", "SİSTEMATİK", "SİTE", "SİTEM", "SİVİL", "SİVRİ", "SİYAH", "SİYASET",
+      "SİYASİ", "SKALA", "SKEÇ", "SKOR", "SLAYT", "SMAÇ", "SOBA", "SOFA", "SOFRA", "SOĞAN",
+      "SOĞUK", "SOĞUMA", "SOKAK", "SOKMA", "SOL", "SOLAK", "SOLAR", "SOLGUN", "SOLMA", "SOLUK",
+      "SOLUNUM", "SOMUN", "SON", "SONBAHAR", "SONDAJ", "SONRA", "SONRAKİ", "SONUÇ", "SONSUZ", "SOR",
+      "SORGU", "SORU", "SORUMLU", "SORUN", "SOSYAL", "SOSYOLOJİ", "SOY", "SOYA", "SOYAD", "SOYLU",
+      "SOYUT", "SÖKME", "SÖKÜK", "SÖKÜM", "SÖNME", "SÖNÜK", "SÖZ", "SÖZCÜ", "SÖZCÜK", "SÖZDE",
+      "SÖZEL", "SÖZLEŞME", "SÖZLÜ", "SÖZLÜK", "SÖZÜ", "SPOR", "SPORCU", "SPREY", "STAD", "STADYUM",
+      "STAJ", "STANDART", "STAR", "STAT", "STATÜ", "STİL", "STOK", "STRATEJİ", "STRES", "STÜDYO",
+      "SU", "SUAL", "SUBAY", "SUCUK", "SUÇ", "SUÇLU", "SUDAN", "SUFİ", "SUKUT", "SULAK",
+      "SULAMA", "SULH", "SULTAN", "SUN", "SUNAK", "SUNİ", "SUNU", "SUNUM", "SUR", "SURAT",
+      "SURET", "SUS", "SUSAM", "SUSKU", "SUSKUN", "SUSMA", "SUSUZ", "SÜET", "SÜİT", "SÜKUN",
+      "SÜLALE", "SÜLÜK", "SÜMBÜL", "SÜNGER", "SÜPER", "SÜRAT", "SÜRATLİ", "SÜRE", "SÜREÇ", "SÜREKLİ",
+      "SÜRGÜ", "SÜRME", "SÜRÜ", "SÜRÜCÜ", "SÜRÜM", "SÜRÜŞ", "SÜS", "SÜSLÜ", "SÜT", "SÜTLÜ",
+      "SÜTUN", "SÜZGEÇ", "SÜZME", "ŞABLON", "ŞAFAK", "ŞAH", "ŞAHANE", "ŞAHİN", "ŞAHİT", "ŞAHSİ",
+      "ŞAKA", "ŞAKAK", "ŞAKIR", "ŞAL", "ŞALGAM", "ŞALTER", "ŞAMAN", "ŞAMPİYON", "ŞAN", "ŞANS",
+      "ŞANSLI", "ŞAP", "ŞAPKA", "ŞAPŞAL", "ŞARK", "ŞARKI", "ŞARKICI", "ŞART", "ŞARTLI", "ŞAŞKIN",
+      "ŞATO", "ŞAYET", "ŞEF", "ŞEFFAF", "ŞEFKAT", "ŞEHİR", "ŞEHİRLİ", "ŞEHİT", "ŞEKER", "ŞEKERLİ",
+      "ŞEKİL", "ŞELALE", "ŞEMA", "ŞEMSİYE", "ŞEN", "ŞENLİK", "ŞER", "ŞERBET", "ŞERİF", "ŞERİT",
+      "ŞEY", "ŞEYH", "ŞEYTAN", "ŞİFA", "ŞİFALI", "ŞİFRE", "ŞİİR", "ŞİİRSEL", "ŞİİRLİ", "ŞİKAYET",
+      "ŞİLTE", "ŞİMDİ", "ŞİMDİKİ", "ŞİMŞEK", "ŞİRİN", "ŞİŞ", "ŞİŞE", "ŞİŞKİN", "ŞİŞMAN", "ŞİVE",
+      "ŞOFÖR", "ŞOK", "ŞÖHRET", "ŞÖLEN", "ŞÖVALYE", "ŞU", "ŞUBE", "ŞUUR", "ŞÜKRAN", "ŞÜKÜR",
+      "ŞÜPHE", "ŞÜPHELİ", "TABAK", "TABAN", "TABELA", "TABİ", "TABİAT", "TABİİ", "TABLO", "TABUR",
+      "TACİR", "TAÇ", "TADIM", "TAHİN", "TAHMİN", "TAHRİP", "TAHSİL", "TAHTA", "TAK", "TAKA",
+      "TAKAS", "TAKİP", "TAKIM", "TAKKE", "TAKLİT", "TAKMA", "TAKOZ", "TAKSİ", "TAKSİM", "TAKVİM",
+      "TALEP", "TALİH", "TALİMAT", "TAM", "TAMAM", "TAMAMEN", "TAMİR", "TAMPON", "TANE", "TANGO",
+      "TANI", "TANIM", "TANIMA", "TANIK", "TANITIM", "TANK", "TANRI", "TANSİYON", "TAPINAK", "TAPU",
+      "TARAF", "TARAK", "TARAMA", "TARAYICI", "TARİF", "TARİFE", "TARİH", "TARİHİ", "TARIM", "TARIMSAL",
+      "TARLA", "TARTI", "TARTIŞMA", "TAS", "TASA", "TASARI", "TASARIM", "TASARRUF", "TASDİK", "TASLAK",
+      "TASMA", "TAŞ", "TAŞIMA", "TAŞIT", "TAŞKIN", "TAŞRA", "TAT", "TATİL", "TATLI", "TATMIN",
+      "TAV", "TAVAN", "TAVIR", "TAVİZ", "TAVLA", "TAVSİYE", "TAVŞAN", "TAVUK", "TAY", "TAYFA",
+      "TAYİN", "TAZE", "TEATRO", "TEBLİĞ", "TEBRİK", "TECRÜBE", "TEDAVİ", "TEDBİR", "TEDİRGİN", "TEFE",
+      "TEFERRUAT", "TEĞMEN", "TEK", "TEKER", "TEKERLEK", "TEKİL", "TEKLİ", "TEKLİF", "TEKNİK", "TEKNİSYEN",
+      "TEKNOLOJİ", "TEKRAR", "TELAŞ", "TELEFON", "TELEVİZYON", "TEL", "TELİF", "TEMA", "TEMAS", "TEMBEL",
+      "TEMEL", "TEMELLİ", "TEMENNİ", "TEMİZ", "TEMİZLİK", "TEMPO", "TEMSİL", "TEMSİLCİ", "TEN", "TENEFÜS",
+      "TENİS", "TEORİ", "TEORİK", "TEPE", "TEPKİ", "TER", "TERAZİ", "TERBİYE", "TERCİH", "TERCÜME",
+      "TERE", "TERİM", "TERK", "TERLİK", "TERMAL", "TERMOS", "TERÖR", "TERS", "TERTİP", "TESADÜF",
+      "TESELLİ", "TESİS", "TESLİM", "TESLİMAT", "TESPİT", "TEST", "TESTERE", "TEŞEBBÜS", "TEŞEKKÜR", "TEŞHİS",
+      "TEŞKİLAT", "TEŞVİK", "TETİK", "TEYZE", "TEZ", "TEZGAH", "TEZLİ", "TIBBİ", "TIK", "TIKAMA",
+      "TIKIR", "TIKLAMA", "TILSIM", "TİM", "TİMSAH", "TİP", "TİPİK", "TİR", "TİRAJ", "TİRE",
+      "TİTREK", "TİTREME", "TİTREŞİM", "TİZ", "TOHUM", "TOK", "TOKA", "TOKLUK", "TOKUZ", "TOLERANS",
+      "TOMAR", "TOMRUK", "TON", "TONAJ", "TONİK", "TOP", "TOPAL", "TOPARLA", "TOPAZ", "TOPLAM",
+      "TOPLANTI", "TOPLU", "TOPLUM", "TOPLUMSAL", "TOPUZ", "TORBA", "TORNA", "TOROS", "TORPİL", "TORUN",
+      "TOST", "TOTEM", "TOZ", "TOZLU", "TÖRE", "TÖREN", "TÖVBE", "TRAFİK", "TRAFO", "TRAJEDİ",
+      "TRAKTÖR", "TRAMVAY", "TRANSFER", "TREND", "TREN", "TRİBÜN", "TRİO", "TROPİK", "TUĞLA", "TUĞRA",
+      "TUHAF", "TULUK", "TULUM", "TUNÇ", "TUR", "TURA", "TURBO", "TURİST", "TURİZM", "TURNA",
+      "TURŞU", "TURUNCU", "TUŞ", "TUTAK", "TUTAM", "TUTANAK", "TUTAR", "TUTKU", "TUTKULU", "TUTMA",
+      "TUTSAK", "TUTUM", "TUTUŞ", "TUZ", "TUZAK", "TUZLU", "TUZLUK", "TÜFEK", "TÜKEN", "TÜKETİM",
+      "TÜL", "TÜLBENT", "TÜM", "TÜMÖR", "TÜMSEK", "TÜNEL", "TÜP", "TÜR", "TÜRBİN", "TÜRK",
+      "TÜRKÇE", "TÜRKİYE", "TÜRKÜ", "TÜRLÜ", "TÜTÜN", "TÜY", "TÜYLÜ", "TÜZÜK", "UÇAK", "UÇAN",
+      "UÇAR", "UÇMA", "UÇSUZ", "UÇUK", "UÇURTMA", "UÇURUM", "UFACIK", "UFAK", "UFUK", "UĞRAŞ",
+      "UĞRAŞI", "UĞUR", "UĞURLU", "UKALA", "ULAŞIM", "ULAŞMA", "ULUS", "ULUSAL", "ULU", "UMAR",
+      "UMMAN", "UMUM", "UMUMİ", "UMUT", "UMUTLU", "UN", "UNUTMA", "UNUTKAN", "UNVAN", "UPUZUN",
+      "URANÜS", "US", "USANMA", "USLU", "USTA", "USTALIK", "USUL", "USULCA", "UTANÇ", "UTANMA",
+      "UTKU", "UYANIK", "UYANMA", "UYARI", "UYGAR", "UYGARLIK", "UYGUN", "UYKU", "UYKULU", "UYMA",
+      "UYDU", "UYUM", "UYUMLU", "UYUR", "UYUŞUK", "UZAK", "UZAKTA", "UZANMA", "UZANTI", "UZATMA",
+      "UZAY", "UZAYLI", "UZLAŞI", "UZMAN", "UZUN", "ÜÇ", "ÜÇGEN", "ÜÇLÜ", "ÜÇÜNCÜ", "ÜFLEME",
+      "ÜLKE", "ÜLKÜ", "ÜLKÜCÜ", "ÜLÜŞ", "ÜMİT", "ÜNLÜ", "ÜREME", "ÜRETEN", "ÜRETİM", "ÜRETKEN",
+      "ÜRETMEN", "ÜRKÜTÜCÜ", "ÜRÜN", "ÜSLUP", "ÜST", "ÜSTE", "ÜSTEL", "ÜSTÜN", "ÜSTÜNLÜK", "ÜŞÜME",
+      "ÜŞÜTME", "ÜTME", "ÜTÜ", "ÜTÜLÜ", "ÜVEY", "ÜYE", "ÜYELİK", "ÜZENGİ", "ÜZENTİ", "ÜZERİ",
+      "ÜZÜM", "ÜZÜNTÜ", "ÜZÜCÜ", "VAAT", "VADE", "VADİ", "VAGON", "VAHA", "VAHİM", "VAHŞİ",
+      "VAİZ", "VAKAR", "VAKİT", "VAKUM", "VALİ", "VALİZ", "VALS", "VAMPİR", "VANA", "VANİLYA",
+      "VAPUR", "VAR", "VARA", "VARAK", "VARAN", "VARİL", "VARLIK", "VARMA", "VAROLUŞ", "VASAT",
+      "VASİ", "VASİYET", "VATAN", "VATANDAŞ", "VATOZ", "VAZİFE", "VAZİYET", "VAZO", "VE", "VEBA",
+      "VEDA", "VEFA", "VEFAKAR", "VEKİL", "VELİ", "VENÜS", "VEREM", "VEREN", "VERGİ", "VERİ",
+      "VERİM", "VERİMLİ", "VERİŞ", "VERME", "VERSİYON", "VESİKA", "VESİLE", "VETO", "VEYA", "VEZİN",
+      "VEZİR", "VİCDAN", "VİDA", "VİDEO", "VİLLA", "VİNÇ", "VİRAJ", "VİRÜS", "VİSA", "VİSKİ",
+      "VİTES", "VİTRİN", "VİZON", "VİZE", "VOKAL", "VOLKAN", "VOLT", "VOLTAJ", "VURGU", "VURMA",
+      "VURUŞ", "VÜCUT", "YABAN", "YABANCI", "YAĞI", "YAĞIŞ", "YAĞLI", "YAĞMA", "YAĞMUR", "YAHNİ",
+      "YAKA", "YAKIN", "YAKINDA", "YAKIT", "YAKLAŞ", "YAKMA", "YAKUT", "YALAN", "YALANCI", "YALÇIN",
+      "YALDIZ", "YALNIZ", "YALVAÇ", "YAMA", "YAMAÇ", "YAMALI", "YAN", "YANA", "YANAK", "YANAR",
+      "YANGIN", "YANIK", "YANILGI", "YANIT", "YANLIŞ", "YAPAY", "YAPI", "YAPICI", "YAPIM", "YAPIT",
+      "YAPMA", "YAPRAK", "YAR", "YARA", "YARALI", "YARAR", "YARARLI", "YARASA", "YARAT", "YARATICI",
+      "YARATIK", "YARATIM", "YARDIM", "YARDIMCI", "YAREN", "YARI", "YARIÇAP", "YARIK", "YARIM", "YARIN",
+      "YARIŞ", "YARIŞMA", "YARMA", "YARGI", "YARGIÇ", "YAS", "YASA", "YASAK", "YASAL", "YASTIK",
+      "YAŞ", "YAŞA", "YAŞAM", "YAŞLI", "YAT", "YATAK", "YATAY", "YATIRIM", "YATMA", "YAVRU",
+      "YAVUZ", "YAY", "YAYA", "YAYGIN", "YAYI", "YAYIM", "YAYIN", "YAYLA", "YAYMA", "YAZ",
+      "YAZA", "YAZAR", "YAZGI", "YAZI", "YAZICI", "YAZIK", "YAZILI", "YAZIM", "YAZIN", "YAZIT",
+      "YAZMA", "YEDEK", "YEDİ", "YEDİNCİ", "YEĞEN", "YELE", "YELEK", "YELKEN", "YELLİ", "YELPAZE",
+      "YEM", "YEMEK", "YEMİN", "YEN", "YENGEÇ", "YENİ", "YENİDEN", "YENİLİK", "YENME", "YER",
+      "YEREL", "YERLEŞ", "YERLİ", "YETENEK", "YETER", "YETERLİ", "YETİM", "YETİŞ", "YETKİ", "YETKİN",
+      "YETME", "YIĞIN", "YIKAMA", "YIKIK", "YIKIM", "YIKMA", "YIL", "YILAN", "YILDIRIM", "YILLIK",
+      "YILMA", "YILMAZ", "YİNE", "YİTİK", "YİTİM", "YOĞUN", "YOĞURT", "YOK", "YOKLUK", "YOKSA",
+      "YOKSUL", "YOL", "YOLCU", "YOLCULUK", "YOLLU", "YOLMA", "YOLSUZ", "YONCA", "YONTMA", "YORGUN",
+      "YORMA", "YORUM", "YOSUN", "YÖN", "YÖNDER", "YÖNEL", "YÖNET", "YÖNETİM", "YÖNETİCİ", "YÖRE",
+      "YÖRESEL", "YÖNTEM", "YÜCE", "YÜK", "YÜKLEM", "YÜKLÜ", "YÜKSEK", "YÜKSEL", "YÜKSELTİ", "YÜREK",
+      "YÜREKLİ", "YÜRÜ", "YÜRÜME", "YÜRÜYÜŞ", "YÜZ", "YÜZDE", "YÜZER", "YÜZEY", "YÜZME", "YÜZÜK",
+      "ZAFER", "ZAHİR", "ZAHMET", "ZAİF", "ZAMAN", "ZAMİR", "ZAM", "ZANAAT", "ZAN", "ZANLI",
+      "ZAR", "ZARA", "ZARAR", "ZARARSIZ", "ZARF", "ZATEN", "ZAVALLI", "ZAYIF", "ZEBRA", "ZEHİR",
+      "ZEHİRLİ", "ZEKA", "ZEKİ", "ZEMİN", "ZENCİ", "ZENGİN", "ZERRE", "ZEVK", "ZEVKLİ", "ZEYTİN",
+      "ZİHİN", "ZİHİNSEL", "ZİL", "ZİNCİR", "ZİRVE", "ZİYADE", "ZİYAFET", "ZİYARET", "ZİYNET", "ZOR",
+      "ZORBA", "ZORLA", "ZORLU", "ZORLUK", "ZORUNLU", "ZULÜM", "ZÜMRÜT", "ZÜRAFA"
+    ].map(trUpper));
+
+    const STORAGE_KEY = "harf_avi_zen_state_v3";
+
+    let state = {
+      levelIndex: 0,
+      coins: 100,
+      xp: 0,
+      soundOn: true,
+      levels: LEVELS.map(() => ({
+        foundWords: [],
+        revealedCells: [],
+        bonusWords: []
+      }))
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && Array.isArray(saved.levels) && saved.levels.length === LEVELS.length) {
+        state = {
+          levelIndex: Math.min(Math.max(0, saved.levelIndex || 0), LEVELS.length - 1),
+          coins: typeof saved.coins === "number" ? saved.coins : 100,
+          xp: typeof saved.xp === "number" ? saved.xp : 0,
+          soundOn: saved.soundOn !== false,
+          levels: saved.levels
+        };
+      }
+    } catch (_) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    let audioCtx = null;
+    function playTone(freq, duration = 0.08, type = "sine", gainVal = 0.08) {
+      if (!state.soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = gainVal;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function getRankInfo(xp) {
+      for (let i = RANKS.length - 1; i >= 0; i--) {
+        if (xp >= RANKS[i].minXp) {
+          const current = RANKS[i];
+          const next = RANKS[i + 1] || null;
+          const span = next ? next.minXp - current.minXp : 300;
+          const progress = next ? Math.min(100, Math.max(0, ((xp - current.minXp) / span) * 100)) : 100;
+          return { index: i, current, next, progress };
+        }
+      }
+      return { index: 0, current: RANKS[0], next: RANKS[1], progress: 0 };
+    }
+
+    function canFormFromLetters(word, poolLetters) {
+      const counts = new Map();
+      poolLetters.forEach((ch) => {
+        const u = trUpper(ch);
+        counts.set(u, (counts.get(u) || 0) + 1);
+      });
+      for (const ch of trUpper(word)) {
+        const rem = counts.get(ch) || 0;
+        if (rem <= 0) return false;
+        counts.set(ch, rem - 1);
+      }
+      return true;
+    }
+
+    const gridEl = document.getElementById("grid");
+    const wheelEl = document.getElementById("wheel");
+    const wheelSvg = document.getElementById("wheelSvg");
+    const currentWordEl = document.getElementById("currentWord");
+    const coinsEl = document.getElementById("coins");
+    const rankNameEl = document.getElementById("rankName");
+    const rankDetailEl = document.getElementById("rankDetail");
+    const nextRankTextEl = document.getElementById("nextRankText");
+    const rankFillEl = document.getElementById("rankFill");
+    const levelNumEl = document.getElementById("levelNum");
+    const levelTotalEl = document.getElementById("levelTotal");
+    const levelTitleEl = document.getElementById("levelTitle");
+    const levelCategoryEl = document.getElementById("levelCategory");
+    const statusTextEl = document.getElementById("statusText");
+    const soundBtn = document.getElementById("soundBtn");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalBox = document.getElementById("modalBox");
+
+    levelTotalEl.textContent = LEVELS.length;
+
+    let currentLetters = [];
+    let selectedIndices = [];
+    let isDragging = false;
+    let nodePositions = [];
+
+    function getLevel() {
+      return LEVELS[state.levelIndex];
+    }
+
+    function getLevelProgress() {
+      return state.levels[state.levelIndex];
+    }
+
+    function applyTheme() {
+      const [t1, t2, t3] = getLevel().theme;
+      document.documentElement.style.setProperty("--bg-top", t1);
+      document.documentElement.style.setProperty("--bg-mid", t2);
+      document.documentElement.style.setProperty("--bg-bot", t3);
+    }
+
+    function buildBoardMap() {
+      const lvl = getLevel();
+      const prog = getLevelProgress();
+      const foundSet = new Set(prog.foundWords.map(trUpper));
+      const revealedSet = new Set(prog.revealedCells);
+
+      let maxR = 0;
+      let maxC = 0;
+      lvl.words.forEach((w) => {
+        for (let i = 0; i < w.word.length; i++) {
+          const r = w.dir === "V" ? w.row + i : w.row;
+          const c = w.dir === "H" ? w.col + i : w.col;
+          maxR = Math.max(maxR, r);
+          maxC = Math.max(maxC, c);
+        }
+      });
+
+      const cellMap = new Map();
+      lvl.words.forEach((w) => {
+        for (let i = 0; i < w.word.length; i++) {
+          const r = w.dir === "V" ? w.row + i : w.row;
+          const c = w.dir === "H" ? w.col + i : w.col;
+          const key = `${r},${c}`;
+          const ch = trUpper(w.word[i]);
+          const isFound = foundSet.has(trUpper(w.word));
+          const prev = cellMap.get(key);
+          cellMap.set(key, {
+            r,
+            c,
+            ch,
+            found: (prev && prev.found) || isFound,
+            revealed: (prev && prev.revealed) || revealedSet.has(key)
+          });
+        }
+      });
+
+      return { rows: maxR + 1, cols: maxC + 1, cellMap };
+    }
+
+    function renderGrid() {
+      const { rows, cols, cellMap } = buildBoardMap();
+      gridEl.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+      gridEl.innerHTML = "";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cellDiv = document.createElement("div");
+          const data = cellMap.get(`${r},${c}`);
+          if (!data) {
+            cellDiv.className = "cell empty";
+          } else if (data.found) {
+            cellDiv.className = "cell found";
+            cellDiv.textContent = data.ch;
+          } else if (data.revealed) {
+            cellDiv.className = "cell revealed";
+            cellDiv.textContent = data.ch;
+          } else {
+            cellDiv.className = "cell slot";
+            cellDiv.textContent = data.ch;
+          }
+          gridEl.appendChild(cellDiv);
+        }
+      }
+    }
+
+    function renderWheel() {
+      const size = wheelEl.clientWidth || 232;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size * 0.34;
+
+      wheelEl.querySelectorAll(".letter-node").forEach((el) => el.remove());
+      nodePositions = [];
+
+      currentLetters.forEach((ch, idx) => {
+        const angle = (idx / currentLetters.length) * Math.PI * 2 - Math.PI / 2;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        nodePositions.push({ x, y, ch });
+
+        const node = document.createElement("div");
+        node.className = "letter-node" + (selectedIndices.includes(idx) ? " selected" : "");
+        node.style.left = `${x}px`;
+        node.style.top = `${y}px`;
+        node.textContent = trUpper(ch);
+        wheelEl.appendChild(node);
+      });
+
+      drawLines();
+    }
+
+    function drawLines() {
+      const size = wheelEl.clientWidth || 232;
+      wheelSvg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+      wheelSvg.innerHTML = "";
+
+      if (selectedIndices.length < 2) return;
+
+      const pts = selectedIndices.map((idx) => nodePositions[idx]).filter(Boolean);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", pts[i].x);
+        line.setAttribute("y1", pts[i].y);
+        line.setAttribute("x2", pts[i + 1].x);
+        line.setAttribute("y2", pts[i + 1].y);
+        line.setAttribute("stroke", "#e5b567");
+        line.setAttribute("stroke-width", "6");
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("opacity", "0.9");
+        wheelSvg.appendChild(line);
+      }
+    }
+
+    function updateWordPreview(text = "", status = "") {
+      if (!text) {
+        currentWordEl.textContent = "";
+        currentWordEl.className = "current-word";
+        return;
+      }
+      currentWordEl.textContent = trUpper(text);
+      currentWordEl.className = "current-word active" + (status ? ` ${status}` : "");
+    }
+
+    function updateHud() {
+      const lvl = getLevel();
+      const prog = getLevelProgress();
+      const rankInfo = getRankInfo(state.xp);
+
+      coinsEl.textContent = state.coins;
+      rankNameEl.textContent = rankInfo.current.name;
+      rankDetailEl.textContent = `${rankInfo.current.name} • ${state.xp} XP`;
+      nextRankTextEl.textContent = rankInfo.next ? `${rankInfo.next.name}: ${rankInfo.next.minXp} XP` : "En Yüksek Rütbe";
+      rankFillEl.style.width = `${rankInfo.progress}%`;
+
+      levelNumEl.textContent = `${state.levelIndex + 1}`;
+      levelTitleEl.textContent = `Bölüm ${state.levelIndex + 1} — ${lvl.title}`;
+      levelCategoryEl.textContent = `Tema: ${lvl.category} • ${prog.foundWords.length}/${lvl.words.length} kelime`;
+      statusTextEl.textContent = `Bonus: ${prog.bonusWords.length} kelime`;
+      soundBtn.textContent = state.soundOn ? "🔊" : "🔇";
+    }
+
+    function loadLevel(index) {
+      state.levelIndex = (index + LEVELS.length) % LEVELS.length;
+      currentLetters = [...getLevel().letters];
+      selectedIndices = [];
+      applyTheme();
+      renderGrid();
+      renderWheel();
+      updateWordPreview();
+      updateHud();
+      saveState();
+    }
+
+    function getHitIndex(clientX, clientY) {
+      const rect = wheelEl.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const hitRadius = 30;
+
+      for (let i = 0; i < nodePositions.length; i++) {
+        const dx = x - nodePositions[i].x;
+        const dy = y - nodePositions[i].y;
+        if (Math.hypot(dx, dy) <= hitRadius) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function handlePointerDown(e) {
+      e.preventDefault();
+      const idx = getHitIndex(e.clientX, e.clientY);
+      if (idx !== -1) {
+        isDragging = true;
+        selectedIndices = [idx];
+        playTone(420, 0.06, "triangle");
+        renderWheel();
+        updateWordPreview(currentLetters[idx]);
+      }
+    }
+
+    function handlePointerMove(e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      const idx = getHitIndex(e.clientX, e.clientY);
+      if (idx === -1) return;
+
+      const len = selectedIndices.length;
+      if (len >= 2 && selectedIndices[len - 2] === idx) {
+        selectedIndices.pop();
+        playTone(360, 0.05, "triangle");
+      } else if (!selectedIndices.includes(idx)) {
+        selectedIndices.push(idx);
+        playTone(420 + selectedIndices.length * 45, 0.06, "triangle");
+      }
+
+      renderWheel();
+      const word = selectedIndices.map((i) => currentLetters[i]).join("");
+      updateWordPreview(word);
+    }
+
+    function handlePointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+
+      const formed = trUpper(selectedIndices.map((i) => currentLetters[i]).join(""));
+      selectedIndices = [];
+      renderWheel();
+
+      if (!formed || formed.length < 2) {
+        updateWordPreview();
+        return;
+      }
+
+      const lvl = getLevel();
+      const prog = getLevelProgress();
+      const targetWords = lvl.words.map((w) => trUpper(w.word));
+      const alreadyFound = prog.foundWords.map(trUpper).includes(formed);
+      const isValidBonus =
+        formed.length >= 3 &&
+        TURKISH_DICTIONARY.has(formed) &&
+        canFormFromLetters(formed, lvl.letters);
+
+      if (targetWords.includes(formed)) {
+        if (!alreadyFound) {
+          prog.foundWords.push(formed);
+          state.coins += 15;
+          state.xp += 25;
+          playTone(660, 0.14, "sine", 0.1);
+          updateWordPreview(formed, "good");
+          renderGrid();
+          updateHud();
+          saveState();
+
+          if (prog.foundWords.length === targetWords.length) {
+            setTimeout(() => {
+              state.coins += 30;
+              state.xp += 50;
+              saveState();
+              updateHud();
+              openLevelCompleteModal();
+            }, 420);
+          }
+        } else {
+          playTone(300, 0.09, "sawtooth", 0.05);
+          updateWordPreview(`${formed} ✓`, "good");
+        }
+      } else if (isValidBonus && !prog.bonusWords.map(trUpper).includes(formed)) {
+        prog.bonusWords.push(formed);
+        state.coins += 10;
+        state.xp += 15;
+        playTone(580, 0.12, "sine", 0.08);
+        updateWordPreview(`+${formed}`, "bonus");
+        updateHud();
+        saveState();
+      } else {
+        playTone(210, 0.11, "sawtooth", 0.05);
+        updateWordPreview(formed, "bad");
+      }
+
+      setTimeout(() => {
+        if (!isDragging) updateWordPreview();
+      }, 750);
+    }
+
+    wheelEl.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointermove", handlePointerMove, { passive: false });
+    window.addEventListener("pointerup", handlePointerUp);
+
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      for (let i = currentLetters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentLetters[i], currentLetters[j]] = [currentLetters[j], currentLetters[i]];
+      }
+      playTone(480, 0.07, "triangle");
+      renderWheel();
+    });
+
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      const cost = 25;
+      if (state.coins < cost) {
+        updateWordPreview("YETERSİZ ALTIN", "bad");
+        setTimeout(updateWordPreview, 800);
+        return;
+      }
+
+      const { cellMap } = buildBoardMap();
+      const prog = getLevelProgress();
+      const candidates = [];
+      cellMap.forEach((val, key) => {
+        if (!val.found && !val.revealed) candidates.push(key);
+      });
+
+      if (candidates.length === 0) return;
+
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      prog.revealedCells.push(pick);
+      state.coins -= cost;
+      playTone(720, 0.12, "sine", 0.09);
+      renderGrid();
+      updateHud();
+      saveState();
+    });
+
+    soundBtn.addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      updateHud();
+      saveState();
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => loadLevel(state.levelIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => loadLevel(state.levelIndex + 1));
+
+    function openModal(html) {
+      modalBox.innerHTML = html;
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    document.getElementById("rankPill").addEventListener("click", () => {
+      const info = getRankInfo(state.xp);
+      const rows = RANKS.map((r, idx) => {
+        const active = idx === info.index ? "active-rank" : "";
+        return `<div class="rank-row ${active}"><span>${r.name}</span><span>${r.minXp}+ XP</span></div>`;
+      }).join("");
+
+      openModal(`
+        <h2>🏅 Seviye Basamakları</h2>
+        <p>Şu anki XP puanın: <b>${state.xp} XP</b></p>
+        <div class="rank-table">${rows}</div>
+        <button class="primary-btn" id="closeRankBtn">Tamam</button>
+      `);
+      document.getElementById("closeRankBtn").addEventListener("click", closeModal);
+    });
+
+    document.getElementById("bonusBtn").addEventListener("click", () => {
+      const list = getLevelProgress().bonusWords;
+      const chips = list.length
+        ? list.map((w) => `<span class="bonus-chip">${trUpper(w)}</span>`).join("")
+        : `<p style="margin:0 0 14px;">Bu bölümde henüz bonus kelime bulmadın. Tabloda olmayan Türkçe kelimeleri yakaladıkça +10 altın ve +15 XP kazanırsın.</p>`;
+
+      openModal(`
+        <h2>✨ Bonus Kelimeler</h2>
+        <div class="bonus-list">${chips}</div>
+        <button class="primary-btn" id="closeBonusBtn">Kapat</button>
+      `);
+      document.getElementById("closeBonusBtn").addEventListener("click", closeModal);
+    });
+
+    function openLevelCompleteModal() {
+      const hasNext = state.levelIndex < LEVELS.length - 1;
+      const rank = getRankInfo(state.xp).current.name;
+      openModal(`
+        <h2>🌿 Bölüm Tamamlandı!</h2>
+        <p><b>${getLevel().title}</b> bitti! +30 altın ve +50 XP kazandın.<br/>Mevcut rütben: <b>${rank}</b></p>
+        <button class="primary-btn" id="nextLevelModalBtn">${hasNext ? "Sonraki Bölüme Geç" : "Baştan Oyna"}</button>
+      `);
+      document.getElementById("nextLevelModalBtn").addEventListener("click", () => {
+        closeModal();
+        loadLevel(hasNext ? state.levelIndex + 1 : 0);
+      });
+    }
+
+    window.addEventListener("resize", renderWheel);
+
+    loadLevel(state.levelIndex);
+  </script>
+</body>
+</html>
